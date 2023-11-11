@@ -98,18 +98,43 @@ Syntactic variables can also act as a wildcard for generic text - strings being 
 ### Numbering
 Due to a source code pattern's matching looking for the bare minimum to match, patterns that contain series will match with series larger than themselves. For example,
 ```cpp
-$TYPE $FUNC() {}
+$TYPE $FUNC();
 ```
-is a pattern that will match with any function,
+is a pattern that will match with *any* function declaration,
 ```cpp
-$TYPE $FUNC($A) {}
+$TYPE $FUNC($A);
 ```
-will match with any function that has *at least* one parameter,
+will match with any function declaration that has *at least* one parameter,
 ```cpp
-$TYPE $FUNC($B) {}
+$TYPE $FUNC($A,$B);
 ```
-will match with any function that has *at least* two parameters, and so on.
+will match with any function declaration that has *at least* two parameters, and so on.
 ### Unification
+If the same syntactic variable is used multiple times, the query will only return code fragments where the two variables are the same thing. For more information, go to the [Unification](https://github.com/srcML/srcML-srcQL/wiki/srcQL-Queries#Unification) section.
 ## XPath
+Instead of providing a source code pattern for an expression, a valid XPath can be substituted. XPaths can be used to specify a wider range of hierarchical structure within a source code expression, but cannot make use of syntactical variables or unification.
 
+An example valid XPath would be,
+```xpath
+//src:function
+```
+which is equivalent to
+```cpp
+$T $U() { }
+```
+
+The provided XPath must start with `//`, and cannot return anything other than a node set.
 ## srcML Tag
+Lastly, a bare srcML tag can be used, which acts as a shortcut to simple XPaths.
+
+The following 3 source expressions are equivalent:
+```
+$T $U() { }
+//src:function
+src:function
+```
+# Scoping Operations
+
+# Set Operations
+
+# Unification
