@@ -6,39 +6,37 @@ The language is composed of three main components - source code expressions, sco
 A source code expression is an expression used by srcQL to specify what syntactic or semantic structure the query should search for.
 
 ## Source Code Patterns
-A source code pattern (previously referred to as srcPat) is a small fragment of source code that is used to search for matches within the target source code. Source code patterns use the syntax of the language of the source code that the query is being ran on. For example, the following C++ pattern,
+A source code pattern (previously referred to as srcPat) is a small fragment of source code that is used to search for matches within the target source code. Source code patterns use the syntax of the language of the source code that the query is being ran on. For example, the following C++ pattern will match with any `int x` that is found within the target source code.
 ```cpp
 int x
 ```
-will match with any `int x` that is found within the target source code. Specifically, this query looks for the following srcML structure:
+Specifically, this query looks for the following srcML structure:
 ```xml
 <decl><type><name>int</name></type> <name>x</name></decl>
 ```
 ### Code Fragments
-Any fragment of source code can be used as a pattern. For example,
+Any fragment of source code can be used as a pattern. For example, the following pattern will match with any if statement within C++.
 ```cpp
 if () {}
 ```
-is a valid pattern that will match with any if statement within C++.
 
 ***
 
-Because source code fragments work as patterns, any scoping within a fragment will be taken into consideration while searching. For example,
+Because source code fragments work as patterns, any scoping within a fragment will be taken into consideration while searching. For example, the following pattern will match with any if statement that has a while loop directly inside of its block.
 ```cpp
 if () { while() {} }
 ```
-will match with any if statement that has a while loop directly inside of its block.
 
 ***
 
-The order of syntax will also be taken into consideration. For example, the following query,
+The order of syntax will also be taken into consideration. For example, the following query, will match with any if statement that directly contains a while loop and a switch statement, with the while loop appearing before the switch statement.
 ```cpp
 if () { 
   while () {}
   switch () {}
 }
 ```
-will match with any if statement that directly contains a while loop and a switch statement, with the while loop appearing before the switch statement. 
+This pattern could be applied to the following source code, and will match only some of the ifs
 ```cpp
 if (true) { // Will Match
   while (true) { }
@@ -57,14 +55,14 @@ if (true) { // Will Match
 }
 ```
 As shown in the 3rd example above, the presence of something between the while and switch does not affect the pattern, so long as general ordering and scoping matches.
-### Syntactic Variables
-In addition to source code fragments, srcQL also allows the presence of Syntactic Variables to replace certain names and expressions within the source code.
+### Logical Variables
+In addition to source code fragments, srcQL also allows the presence of Logical Variables to replace certain names and expressions within the source code.
 
-Looking at the first example again,
+Looking at the first example again, this pattern will only return declarations of type `int` with name `x`
 ```cpp
 int x
 ```
-This pattern will only return declarations of type `int` with name `x`, which is very limited. To solve this, `x` can be replaced with a syntactic variable:
+This is very limited in what it will return. To expand the capabilities of patterns, `x` can be replaced with a logical variable:
 ```cpp
 int $N
 ```
@@ -72,47 +70,58 @@ This pattern will match any integer variable declaration, regardless of the name
 
 ***
 
-Syntactic variables can also replace the type in the declaration, giving,
+Logical variables can also replace the type in the declaration. The following pattern will match with any variable declaration of any type and name.
 ```cpp
 $T $N
 ```
-which will match with any variable declaration of any type and name.
 
 ***
 
-Syntactic variables can also act as a wildcard for expressions,
+Logical variables can also act as a wildcard for expressions. The following is a pattern that will match with any expression in the source code.
 ```cpp
 $E
 ```
-is a pattern that will match with any expression in the source code. srcML defines what constitutes an expression in this case.
+srcML defines what constitutes an expression in this case. To view what valid expression subelements are, visit [this page](https://github.com/srcML/srcML-srcQL/wiki/expr-Subelements).
 
 ***
 
-Syntactic variables can also act as a wildcard for generic text - strings being the primary example
+Logical variables can also act as a wildcard for generic text - strings being the primary example
 ```cpp
 "" // Will only match with empty strings
 "x" // Will only match with strings that exactly match "x"
 "$T" // Will match any string
 "prefix$T" // Will match any string that starts with "prefix"
 ```
-### Numbering
-Due to a source code pattern's matching looking for the bare minimum to match, patterns that contain series will match with series larger than themselves. For example,
+### Subsumption
+Due to a source code pattern's matching looking for the bare minimum to match, patterns that contain series will match with series larger than themselves. For example the following pattern will match with *any* function declaration,
 ```cpp
 $TYPE $FUNC();
 ```
-is a pattern that will match with *any* function declaration,
-```cpp
+This following pattern will match with any function declaration that has *at least* one parameter,
+```
 $TYPE $FUNC($A);
 ```
-will match with any function declaration that has *at least* one parameter,
+This following pattern will match with any function declaration that has *at least* two parameters, and so on.
 ```cpp
 $TYPE $FUNC($A,$B);
 ```
-will match with any function declaration that has *at least* two parameters, and so on.
+
+Subsumption is an intrinsic part of the source code pattern - for example, the `if` pattern from earlier will match with *any* if statement, regardless of what is in the condition or block.
+```cpp
+if () {}
+```
+
+The following pattern from earlier matches with any if statement that has *at least* one while loop, but it could have many! It also allows for any other statements to appear within the block. In addition, the while loop can have anything inside of its condition and block.
+```cpp
+if () { while() {} }
+```
+Nesting this further yields the same results.
+
+
 ### Unification
-If the same syntactic variable is used multiple times, the query will only return code fragments where the two variables are the same thing. For more information, go to the [Unification](https://github.com/srcML/srcML-srcQL/wiki/srcQL-Queries#Unification) section.
+If the same logical variable is used multiple times, the query will only return code fragments where the two variables are the same thing. For more information, go to the [Unification](https://github.com/srcML/srcML-srcQL/wiki/srcQL-Queries#Unification) section.
 ## XPath
-Instead of providing a source code pattern for an expression, a valid XPath can be substituted. XPaths can be used to specify a wider range of hierarchical structure within a source code expression, but cannot make use of syntactical variables or unification.
+Instead of providing a source code pattern for an expression, a valid XPath can be substituted. XPaths can be used to specify a wider range of hierarchical structure within a source code expression, but cannot make use of logical variables or unification.
 
 An example valid XPath would be,
 ```xpath
@@ -127,11 +136,11 @@ The provided XPath must start with `//`, and cannot return anything other than a
 ## srcML Tag
 Lastly, a bare srcML tag can be used, which acts as a shortcut to simple XPaths.
 
-The following 3 source expressions are equivalent:
+The following 3 source expressions will match to the same source code:
 ```
-$T $U() { }
-//src:function
-src:function
+$T $U() { } -- Pattern
+//src:function -- XPath
+src:function -- srcML Tag
 ```
 # Scoping Operations
 
