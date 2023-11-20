@@ -14,6 +14,7 @@ Specifically, this query looks for the following srcML structure:
 ```xml
 <decl><type><name>int</name></type> <name>x</name></decl>
 ```
+All of the examples on this page will be on C++, but source code patterns work for all languages that srcML supports.
 ### Code Fragments
 Any fragment of source code can be used as a pattern. For example, the following pattern will match with any if statement within C++.
 ```cpp
@@ -119,7 +120,38 @@ Nesting this further yields the same results.
 
 
 ### Unification
-If the same logical variable is used multiple times, the query will only return code fragments where the two variables are the same thing. For more information, go to the [Unification](https://github.com/srcML/srcML-srcQL/wiki/srcQL-Queries#Unification) section.
+If the same logical variable is used multiple times, the query will only return code fragments where the two variables are the same thing. This process is called Unification, and allows patterns to search for more specific matches.
+
+The following simple unification pattern will return any expression that adds two copies of a value together,
+```cpp
+$X + $X
+```
+```cpp
+1 + 1 // Will Match
+1 + 2 // Will NOT Match
+x + x // Will Match
+foo() + foo() // Will Match
+bar(1) + bar(2) // Will NOT Match
+```
+
+***
+Unification can occur on different variables at once. For example, the following pattern will find all functions that assign its parameter to a new variable:
+```cpp
+$FTYPE $FUNC($TYPE $PARAM) { $TYPE $NEW = $PARAM; }
+```
+In that example, only the `$TYPE` and `$PARAM` variables undergo unification, because they appear twice. `$FTYPE`, `$FUNC`, and `$NEW` just act as wildcards since they only appear once.
+
+***
+
+Unification can be used to search for highly specific patterns. For example:
+```cpp
+$TYPE $FUNC($TYPE $PARAM) { $TYPE $RTN = $CALL($PARAM); return $RTN; }
+```
+The above pattern will match with all functions that:
+* Have a parameter of the same type as its return type
+* Creates a new parameter with an initial value from a function call that passes the parameter
+* Returns the new variable
+
 ## XPath
 Instead of providing a source code pattern for an expression, a valid XPath can be substituted. XPaths can be used to specify a wider range of hierarchical structure within a source code expression, but cannot make use of logical variables or unification.
 
@@ -127,12 +159,12 @@ An example valid XPath would be,
 ```xpath
 //src:function
 ```
-which is equivalent to
+which will match the same things as
 ```cpp
 $T $U() { }
 ```
 
-The provided XPath must start with `//`, and cannot return anything other than a node set.
+The provided XPath must start with either `/` or `//`, and cannot return anything other than a node set.
 ## srcML Tag
 Lastly, a bare srcML tag can be used, which acts as a shortcut to simple XPaths.
 
@@ -145,5 +177,3 @@ src:function -- srcML Tag
 # Scoping Operations
 
 # Set Operations
-
-# Unification
