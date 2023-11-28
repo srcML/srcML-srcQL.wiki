@@ -47,3 +47,4 @@ The following document details all elements within a language that could be a ch
 * `<ternary>`
 * `<block>`
 * `<lambda>`
+* `<class>`
