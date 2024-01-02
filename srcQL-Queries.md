@@ -153,13 +153,13 @@ The above pattern will match with all functions that:
 * Returns the new variable
 
 ## XPath
-Instead of providing a source code pattern for an expression, a valid XPath can be substituted. XPaths can be used to specify a wider range of hierarchical structure within a source code expression, but cannot make use of logical variables or unification.
+Instead of providing a source code pattern for an expression, a valid XPath can be substituted. XPaths can be used to specify a wider range of hierarchical structures within a source code expression, but cannot make use of logical variables or unification.
 
 An example valid XPath would be,
 ```xpath
 //src:function
 ```
-which will match the same things as
+which will match to the same things as
 ```cpp
 $T $U() { }
 ```
@@ -175,5 +175,86 @@ $T $U() { } -- Pattern
 src:function -- srcML Tag
 ```
 # Scoping Operations
+Beyond just the source code expressions, srcQL provides operators to either narrow the scope of a query's search or to perform set operations on two query results. This section covers the scoping operations, and the next covers the set operations.
+
+Anywhere that `[source_expr]` appears can be replaced with any valid source code expression.
+
+## FIND
+```
+FIND [source_expr]
+```
+
+The FIND keyword is a no-op operator that indicates other operators are going to be used in the query. The FIND keyword itself does not perform any operation, but is needed for the usage of other operators, especially the set operations.
+
+Both `[source_expr]` and `FIND [source_expr]` are equivalent srcQL queries.
+
+## CONTAINS
+```
+FIND [source_expr] CONTAINS [source_expr]
+FIND [source_expr] CONTAINS [source_expr] CONTAINS [source_expr]
+```
+
+The CONTAINS keyword will scope the query to only select source code that contains source code which matches the CONTAIN's expression.
+
+For example, the following query will match all functions that contain an if statement:
+```
+FIND $T $U() {} CONTAINS if() {}
+```
+The CONTAINS keyword is not constrained to just direct children of the parent expression, and will match anywhere within the descendants. This means that the above query will result in different things to `FIND $T $U() { if() {} }`
+
+```cpp
+Expression A - FIND $T $U() {} CONTAINS if() {}
+Expression B - FIND $T $U() { if() {} }
+
+// Will match to A and B
+void foo() { 
+    if(true) { int x; } 
+}
+
+// Will match ONLY to A
+void bar() { 
+    while(true) { 
+        if(true) { int y; } 
+    }
+}
+
+// Will match NEITHER A or B
+void baz(int z) { 
+    while(true) { 
+        ++z;
+    }
+}
+```
+
+Multiple CONTAINS can be used in a query, but they will only ever scope the FIND's expression, and will not scope each other. For example, the following query will get any function that contains a call to an open function and a call to a close function.
+```cpp
+FIND $T $U() { } CONTAINS open(); CONTAINS close();
+
+// Will match the query
+void foo() { 
+    open("file.txt");
+    close("file.txt");
+}
+
+// Will NOT match - no open call
+void bar() { 
+    close("file.txt");
+}
+
+// Will NOT match - no close call
+void bar() { 
+    open("file.txt");
+}
+
+// Will match - CONTAINS does not check for order
+void bar() { 
+    close("file.txt");
+    open("file.txt");
+}
+```
+
+
 
 # Set Operations
+
+# Example Queries
