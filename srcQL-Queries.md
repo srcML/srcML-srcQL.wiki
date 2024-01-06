@@ -186,6 +186,10 @@ FIND [source_expr]
 
 The FIND keyword is a no-op operator that indicates other operators are going to be used in the query. The FIND keyword itself does not perform any operation, but is needed for the usage of other operators, especially the set operations.
 
+FIND acts as the intermediary between scoping operations and set operations, with set operations being performed on FIND expressions. Unification can only occur within a FIND expression, and will not work at the set operation level.
+
+The source code expression next to the FIND keyword is known as the "context" of the FIND expression, and is important for the order of operations when using other scoping operations.
+
 Both `[source_expr]` and `FIND [source_expr]` are equivalent srcQL queries.
 
 ## CONTAINS
@@ -226,9 +230,9 @@ void baz(int z) {
 }
 ```
 
-Multiple CONTAINS can be used in a query, but they will only ever scope the FIND's expression, and will not scope each other. For example, the following query will get any function that contains a call to an open function and a call to a close function.
+Multiple CONTAINS can be used in a query, but they will only ever scope the FIND's local context, and will not scope each other. For example, the following query will get any function that contains a call to an open function and a call to a close function.
 ```cpp
-FIND $T $U() { } CONTAINS open(); CONTAINS close();
+FIND $T $U() {} CONTAINS open(); CONTAINS close();
 
 // Will match the query
 void foo() { 
@@ -246,14 +250,82 @@ void bar() {
     open("file.txt");
 }
 
-// Will match - CONTAINS does not check for order
+// Will match - CONTAINS does not check for order, only containment
 void bar() { 
     close("file.txt");
     open("file.txt");
 }
 ```
 
+## FOLLOWED BY
+```
+FIND [source_expr] CONTAINS [source_expr] FOLLOWED BY [source_expr]
+FIND [source_expr] CONTAINS [source_expr] FOLLOWED BY [source_expr] FOLLOWED BY [source_expr]
+```
 
+The FOLLOWED BY keyword is used alongside CONTAINS to check for specific ordering of source code expressions.
+
+As mentioned above, the query `FIND $T $U() {} CONTAINS open(); CONTAINS close();` will match with any function that has a call to `open()` and `close()` regardless of the order of the function calls. However, if one wanted to ensure that the `close()` call appears somewhere after the `open()` call, the following query can be made:
+```cpp
+FIND $T $U() {} CONTAINS open(); FOLLOWED BY close();
+```
+
+This query will ensure that both the `open()` and `close()` calls are within a function, and that the `close()` call appears after the `open()` call.
+
+FOLLOWED BY determines precedence using two criteria:
+1. The FOLLOWED BY expression and CONTAINS expression have a common ancestor that matches with the FIND expression
+2. The FOLLOWED BY expression appears after the CONTAINS expression in tree-order
+These rules mean that FOLLOWED BY is not limited to the expressions being at the same scope, and can check within different scopes and structures to match.
+
+For example, here are some brief examples of how the query would react to some source code functions:
+```cpp
+void foo1() { // Will Match
+    open();
+    close();
+}
+
+void foo2() { // Will NOT Match
+    close();
+    open();
+}
+
+void foo3() { // Will Match
+    open();
+    if(condition) {
+        close();
+    }
+}
+
+void foo4() { // Will Match
+    if(open()) {
+        close();
+    }
+}
+
+void foo5() { // Will Match
+    if(condition) {
+        open();
+    }
+    close();
+}
+```
+
+Multiple FOLLOWED BYs can be chained together, with each subsequent FOLLOWED BY constraining the preceding one in terms of order. FOLLOWED BY can only affect CONTAINS or other FOLLOWED BYs, and it cannot directly affect FIND or any other operator.
+
+## WITHIN
+```
+FIND [source_expr] WITHIN [source_expr]
+FIND [source_expr] WITHIN [source_expr] WITHIN [source_expr]
+```
+
+The WITHIN keyword will scope the query to only select source code that appears inside of code which matches the WITHIN's expression. It is effectively the opposite direction of the CONTAINS operation.
+
+For example, the following query will locate all functions defined within any class:
+```cpp
+FIND $T $U() {} WITHIN class $C {};
+```
+
+Just like with CONTAINS, direct descension is not required - any level of descension is valid for the WITHIN operation.
 
 # Set Operations
 
