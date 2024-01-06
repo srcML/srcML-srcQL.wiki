@@ -327,6 +327,149 @@ FIND $T $U() {} WITHIN class $C {};
 
 Just like with CONTAINS, direct descension is not required - any level of descension is valid for the WITHIN operation.
 
+Unlike CONTAINS, the WITHIN operation will scope any other source code expression within the query. The WITHIN will scope the expression to its direct left within the expression. The following are all valid srcQL Queries which use WITHIN:
+```
+FIND if() {} WITHIN while() {} | Finds all ifs that are in a while loop
+FIND $T $U; WITHIN $R $F() {} WITHIN class $C {}; | Finds all variable declarations inside functions which are inside a class
+FIND if() {} WITHIN while() {} CONTAINS int $x; | Finds all ifs that are in a while and contain an integer declaration
+FIND $T $U() {} CONTAINS if() {} WITHIN while() {} | Finds all functions that contain an if statement which is inside a while loop
+FIND $T $U() {} CONTAINS open(); FOLLOWED BY close(); WITHIN if() {} | Finds all functions that contain a call to the `open()` function, which is followed by a call to the `close()` function. The `close()` call must be inside an if statement
+```
+
+## WHERE
+```
+FIND [source_expr] WHERE [where_clause]
+```
+The WHERE keyword in srcQL allows for more specific checks and patterns to be evaluated that would otherwise be difficult to achieve through srcQL. WHERE provides a set of custom calls which can be invoked to provide final-level checks on queries.
+
+### match
+```
+FIND [source_expr] WHERE match([logical_variable],[regex])
+```
+The match call in a WHERE clause will check the current value of the logical variable and determine the text matches with the provided regex.
+
+### not
+```
+FIND [source_expr] WHERE not([source_expr])
+```
+The not call in a WHERE clause will check the immediate preceding source code expression and verify it does not match with the given source code expression. This expression will be of a different scope, and thus have its own unification.
+
+## FROM
+```
+[find_expression] FROM [find_expression]
+```
+
+The FROM keyword allows for changing where a FIND query starts its search from. By default, a FIND statement starts by searching the top level of the srcML. Chaining together two FIND expressions allows this searching position to be changed. For example, the following query will get the names of all classes that contain a destructor.
+```cpp
+FIND /src:class//src:name FROM FIND class $T() { ~$T() {} };
+```
+
+This operation is similar to chaining together two XPaths with //, such as `//src:class//src:name`, but allows for the finer-grain control of srcQL Queries.
+
+The value of the FROM operation is to allow grabbing specific sub-elements of a code structure that you also need to check against specific criteria. Without this, one would need to write a query that gathers all the classes that contain a destructor and write an additional post-processing step to extract the name of the class by running an additional XPath, srcQL Query, or string processing step.
+
+Multiple FROMS can be chained together, and will operate right-to-left, with the left-most FIND containing the final local context which the query will return.
+
 # Set Operations
+Set operations occur above the FIND level of a srcQL query, and allow set math to be performed on the results from multiple FIND operations. Set operations can also be chained together, and always operate on a left-to-right basis. Unification does NOT occur across FINDs, and will remain local to each FIND.
+
+## UNION
+```
+[find_expression] UNION [find_expression]
+[find_expression] UNION [find_expression] UNION [find_expression]
+```
+UNION allows two different FIND expressions' results to be added together into a singular pool. This works on any type of results, even results with different top-level tags. For example, the following query will get all functions and all classes within the source code:
+```cpp
+FIND $T $U() {} UNION FIND class $C {};
+```
+
+## INTERSECTION
+```
+[find_expression] INTERSECTION [find_expression]
+[find_expression] INTERSECTION [find_expression] INTERSECTION [find_expression]
+```
+INTERSECTION allows common results within two different FIND expressions to be collected, and anything not in both discarded. This can be used to easily select specific code constructs that need to meet two very different conditions. For example, the following query will select all functions that have at least 3 parameters and are recursive:
+```cpp
+FIND $T $U($A,$B,$C) {} INTERSECTION FIND $T $U {} CONTAINS $U();
+```
+
+## DIFFERENCE
+```
+[find_expression] DIFFERENCE [find_expression]
+[find_expression] DIFFERENCE [find_expression] DIFFERENCE [find_expression]
+```
+DIFFERENCE allows the removal of specific results from a FIND expression by differentiating with the results from a different FIND expression. This allows for a subtractive approach to querying source code. For example, the following query will select only functions that have 2 parameters:
+```cpp
+FIND $T $U($A, $B) {} DIFFERENCE FIND $T $U($A, $B, $C) {}
+```
+This query works by taking the set of all functions with at least 2 parameters, and then removing the functions with at least 3.
 
 # Example Queries
+```cpp
+// Find all expressions
+FIND $T
+FIND src:expr
+
+// Find all expressions which use the `new` operator
+FIND new $T
+FIND new
+
+// Find all functions definitions
+FIND src:function
+FIND $T $N() {}
+
+// Find all function declarations
+FIND $T $N();
+
+// Find all variable declarations
+FIND $T $N
+FIND src:decl
+
+// Find all variable declaration statements
+FIND $T $N;
+FIND src:decl_stmt
+
+// Find all variable declarations with a pointer type
+FIND $T * $N;
+
+// Find all functions which use `new`
+FIND src:function CONTAINS new
+
+// Find all functions which use `new` and then delete the variable
+FIND src:function CONTAINS $T $N = new $T FOLLOWED BY delete $N
+
+// Find all functions which call an `open` function, and then call a `close` function
+FIND src:function CONTAINS open() FOLLOWED BY close()
+
+// Find all functions which call themselves
+FIND $T $U() {} CONTAINS $U()
+
+// Find all functions within a class
+FIND //src:class//src:function
+FIND src:function WITHIN src:class
+FIND $T $U() {} WITHIN class $C {};
+
+// Find all classes that use the name `foo` followed by a digit
+FIND class $C {}; WHERE match($T,"^ foo[0-9]")
+
+// Find all the types used in declarations
+FIND //src:decl/src:type
+
+// Find all the types used in declarations with the `new` operator
+FIND //src:decl/src:type FROM FIND $T $U = new $T
+
+// Find the names of all classes
+FIND //src:class/src:name
+FIND /src:class/src:name FROM class $C {};
+
+// Find the names of all classes which declares a destructor
+FIND /src:class/src:name FROM class $C { ~$C(); };
+
+// Find all declarations that aren't of type int
+FIND $T $U DIFFERENCE FIND int $U
+
+// Find all declarations that don't use an init
+FIND $T $U DIFFERENCE FIND $T $U = $I
+FIND $T $U WHERE not($T $U = $I)
+FIND //src:decl[not(src:init)]
+```
