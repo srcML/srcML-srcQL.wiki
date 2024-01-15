@@ -2,6 +2,9 @@ srcQL (***s***ou***rc***e ***Q***uery ***L***anguage) is a query language that p
 
 The language is composed of three main components - source code expressions, scoping operators, and set operators.
 
+# NOTICE
+Most things on this page are a current work in progress. Currently, the only officially supported part of srcQL are the source code patterns. The section on source code patterns is valid with the most current version of srcML.
+
 # Source Code Expressions
 A source code expression is an expression used by srcQL to specify what syntactic or semantic structure the query should search for.
 
@@ -174,23 +177,23 @@ $T $U() { } -- Pattern
 //src:function -- XPath
 src:function -- srcML Tag
 ```
-# Scoping Operations
-Beyond just the source code expressions, srcQL provides operators to either narrow the scope of a query's search or to perform set operations on two query results. This section covers the scoping operations, and the next covers the set operations.
-
-Anywhere that `[source_expr]` appears can be replaced with any valid source code expression.
-
-## FIND
+# FIND Statement
 ```
 FIND [source_expr]
 ```
 
 The FIND keyword is a no-op operator that indicates other operators are going to be used in the query. The FIND keyword itself does not perform any operation, but is needed for the usage of other operators, especially the set operations.
 
-FIND acts as the intermediary between scoping operations and set operations, with set operations being performed on FIND expressions. Unification can only occur within a FIND expression, and will not work at the set operation level.
+FIND statements are the arguments for the Set operations Unification can only occur within a FIND statement, and will not work at the set operation level.
 
-The source code expression next to the FIND keyword is known as the "context" of the FIND expression, and is important for the order of operations when using other scoping operations.
+The source code expression next to the FIND keyword is known as the "context" of the FIND statement, and is important for the order of operations when using operations.
 
-Both `[source_expr]` and `FIND [source_expr]` are equivalent srcQL queries.
+Both `[source_expr]` and `FIND [source_expr]` are equivalent srcQL queries - however, any further operations cannot be used on the former.
+
+# Operations
+Beyond just the source code expressions, srcQL provides operators to either narrow the scope of a query's search or to perform set operations on two query results. This section covers the scoping operations, and the next covers the set operations.
+
+Anywhere that `[source_expr]` appears can be replaced with any valid source code expression.
 
 ## CONTAINS
 ```
@@ -327,13 +330,25 @@ FIND $T $U() {} WITHIN class $C {};
 
 Just like with CONTAINS, direct descension is not required - any level of descension is valid for the WITHIN operation.
 
-Unlike CONTAINS, the WITHIN operation will scope any other source code expression within the query. The WITHIN will scope the expression to its direct left within the expression. The following are all valid srcQL Queries which use WITHIN:
+Unlike CONTAINS, the WITHIN operation will scope any other source code expression within the query. The WITHIN will scope the expression to its direct left within the expression - except for other WITHINs. When multiple WITHINS are present, they function similarly to CONTAINS, where the order does not matter. The following are all valid srcQL Queries which use WITHIN:
 ```
-FIND if() {} WITHIN while() {} | Finds all ifs that are in a while loop
-FIND $T $U; WITHIN $R $F() {} WITHIN class $C {}; | Finds all variable declarations inside functions which are inside a class
-FIND if() {} WITHIN while() {} CONTAINS int $x; | Finds all ifs that are in a while and contain an integer declaration
-FIND $T $U() {} CONTAINS if() {} WITHIN while() {} | Finds all functions that contain an if statement which is inside a while loop
-FIND $T $U() {} CONTAINS open(); FOLLOWED BY close(); WITHIN if() {} | Finds all functions that contain a call to the `open()` function, which is followed by a call to the `close()` function. The `close()` call must be inside an if statement
+// Finds all ifs that are in a while loop
+FIND if() {} WITHIN while() {}
+
+// Finds all variable declarations inside functions which are inside a class
+FIND $T $U; WITHIN $R $F() {} WITHIN class $C {};
+
+// Finds all ifs that are in a while and contain an integer declaration
+FIND if() {} WITHIN while() {} CONTAINS int $x;
+
+// Finds all functions that contain an if statement which is inside a while loop
+FIND $T $U() {} CONTAINS if() {} WITHIN while() {}
+
+// Finds all declarations inside a while loop and an if statement. The order of hierarchy of the loop and if is irrelevant
+FIND $T $U WITHIN if() {} WITHIN while() {}
+
+// Finds all functions that contain a call to the `open()` function, which is followed by a call to the `close()` function. The `close()` call must be inside an if statement
+FIND $T $U() {} CONTAINS open(); FOLLOWED BY close(); WITHIN if() {}
 ```
 
 ## WHERE
