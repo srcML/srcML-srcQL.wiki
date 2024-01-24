@@ -190,6 +190,14 @@ The source code expression next to the FIND keyword is known as the "context" of
 
 Both `[source_expr]` and `FIND [source_expr]` are equivalent srcQL queries - however, any further operations cannot be used on the former.
 
+## Source Expression Specifiers
+srcQL will try to auto-determine the type of a source code expression. However, the type can be explicitly set by adding a source code specifier before hand.
+```
+TAG - used to specify the expression is a srcML tag - FIND TAG [source_expr]
+XPATH - used to specify the expression is an XPath expression - FIND XPATH [source_expr]
+PATTERN - used to specify the expression is a source code pattern - FIND PATTERN [source_expr]
+```
+
 # Operations
 Beyond just the source code expressions, srcQL provides operators to either narrow the scope of a query's search or to perform set operations on two query results. This section covers the scoping operations, and the next covers the set operations.
 
