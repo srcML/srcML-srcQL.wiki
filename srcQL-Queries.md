@@ -278,7 +278,7 @@ The FOLLOWED BY keyword is used alongside CONTAINS to check for specific orderin
 
 As mentioned above, the query `FIND $T $U() {} CONTAINS open(); CONTAINS close();` will match with any function that has a call to `open()` and `close()` regardless of the order of the function calls. However, if one wanted to ensure that the `close()` call appears somewhere after the `open()` call, the following query can be made:
 ```cpp
-FIND $T $U() {} CONTAINS open(); FOLLOWED BY close();
+FIND $T $U() {} CONTAINS open() FOLLOWED BY close()
 ```
 
 This query will ensure that both the `open()` and `close()` calls are within a function, and that the `close()` call appears after the `open()` call.
