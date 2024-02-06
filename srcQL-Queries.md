@@ -162,18 +162,15 @@ An example valid XPath would be,
 ```xpath
 //src:function
 ```
-which will match to the same things as
-```cpp
-$T $U() { }
+which will match to anything srcML marks up as a function.
 ```
 
-The provided XPath must start with either `/` or `//`, and cannot return anything other than a node set.
+The provided XPath must start with either `/` or `//`, and cannot return anything other than a node set. All other features of XPath 1.0 are usable, including predicates and axes. When querying for tags introduced by srcML, make sure the correct namespace is used - `cpp:` for any C-Preprocessor features, `omp:` for any OpenMP features, and `src:` for any base srcML tag.
 ## srcML Tag
-Lastly, a bare srcML tag can be used, which acts as a shortcut to simple XPaths.
+Lastly, a bare srcML tag can be used, which acts as a shortcut to simple XPaths. The tags will use the same namespaces as XPaths.
 
-The following 3 source expressions will match to the same source code:
+The following 2 source expressions will match to the same source code:
 ```
-$T $U() { } -- Pattern
 //src:function -- XPath
 src:function -- srcML Tag
 ```
@@ -365,17 +362,27 @@ FIND [source_expr] WHERE [where_clause]
 ```
 The WHERE keyword in srcQL allows for more specific checks and patterns to be evaluated that would otherwise be difficult to achieve through srcQL. WHERE provides a set of custom calls which can be invoked to provide final-level checks on queries.
 
-### match
+### MATCH
 ```
-FIND [source_expr] WHERE match([logical_variable],[regex])
+FIND [source_expr] WHERE MATCH([logical_variable],[regex])
 ```
 The match call in a WHERE clause will check the current value of the logical variable and determine the text matches with the provided regex.
 
-### not
+For example, the following query will locate any function whose name begins with `srcml_`:
 ```
-FIND [source_expr] WHERE not([source_expr])
+FIND $TYPE $NAME() {} WHERE MATCH($NAME,"srcml.*")
+```
+
+### NOT
+```
+FIND [source_expr] WHERE NOT([source_expr])
 ```
 The not call in a WHERE clause will check the immediate preceding source code expression and verify it does not match with the given source code expression. This expression will be of a different scope, and thus have its own unification.
+
+For example, the following query will locate all if statements that do not use `true` inside their condition:
+```
+FIND if() {} WHERE NOT(if(true) {})
+```
 
 ## FROM
 ```
@@ -428,7 +435,7 @@ FIND $T $U($A, $B) {} DIFFERENCE FIND $T $U($A, $B, $C) {}
 This query works by taking the set of all functions with at least 2 parameters, and then removing the functions with at least 3.
 
 # Example Queries
-```cpp
+```
 // Find all expressions
 FIND $T
 FIND src:expr
