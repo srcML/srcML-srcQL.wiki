@@ -389,6 +389,7 @@ Currently, the NOT call only supports source code patterns, and does not support
 ### COUNT
 ```
 FIND [source_expr] WHERE COUNT([source_expr])
+```
 The COUNT call can be used alongside other comparison operators to limit results based on the number of certain elements. The COUNT call's expression is ran on the preceding source code expression.
 
 For example, the following query will select all integer function declarations with less than 5 parameters:
