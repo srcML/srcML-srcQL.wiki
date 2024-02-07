@@ -159,11 +159,11 @@ The above pattern will match with all functions that:
 Instead of providing a source code pattern for an expression, a valid XPath can be substituted. XPaths can be used to specify a wider range of hierarchical structures within a source code expression, but cannot make use of logical variables or unification.
 
 An example valid XPath would be,
-```xpath
+```
 //src:function
 ```
 which will match to anything srcML marks up as a function.
-```
+
 
 The provided XPath must start with either `/` or `//`, and cannot return anything other than a node set. All other features of XPath 1.0 are usable, including predicates and axes. When querying for tags introduced by srcML, make sure the correct namespace is used - `cpp:` for any C-Preprocessor features, `omp:` for any OpenMP features, and `src:` for any base srcML tag.
 ## srcML Tag
