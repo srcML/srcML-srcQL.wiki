@@ -366,7 +366,7 @@ The WHERE keyword in srcQL allows for more specific checks and patterns to be ev
 ```
 FIND [source_expr] WHERE MATCH([logical_variable],[regex])
 ```
-The match call in a WHERE clause will check the current value of the logical variable and determine the text matches with the provided regex.
+The MATCH call in a WHERE clause will check the current value of the logical variable and determine the text matches with the provided regex.
 
 For example, the following query will locate any function whose name begins with `srcml_`:
 ```
@@ -375,13 +375,25 @@ FIND $TYPE $NAME() {} WHERE MATCH($NAME,"srcml.*")
 
 ### NOT
 ```
-FIND [source_expr] WHERE NOT([source_expr])
+FIND [source_expr] WHERE NOT([source_code_pattern])
 ```
-The not call in a WHERE clause will check the immediate preceding source code expression and verify it does not match with the given source code expression. This expression will be of a different scope, and thus have its own unification.
+The NOT call in a WHERE clause will check the immediate preceding source code expression and verify it does not match with the given source code expression. This expression will be of a different scope, and thus have its own unification.
 
 For example, the following query will locate all if statements that do not use `true` inside their condition:
 ```
 FIND if() {} WHERE NOT(if(true) {})
+```
+
+Currently, the NOT call only supports source code patterns, and does not support the other source code expressions.
+
+### COUNT
+```
+FIND [source_expr] WHERE COUNT([source_expr])
+The COUNT call can be used alongside other comparison operators to limit results based on the number of certain elements. The COUNT call's expression is ran on the preceding source code expression.
+
+For example, the following query will select all integer function declarations with less than 5 parameters:
+```
+FIND int $FNAME(); WHERE COUNT(src:parameter) > 5
 ```
 
 ## FROM
