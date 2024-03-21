@@ -81,11 +81,11 @@ $T $N
 
 ***
 
-Logical variables can also act as a wildcard for expressions. The following is a pattern that will match with any expression in the source code.
+A bare logical variable will match with any expression or declaration within the source code.
 ```cpp
 $E
 ```
-srcML defines what constitutes an expression in this case. To view what valid expression subelements are, visit [this page](https://github.com/srcML/srcML-srcQL/wiki/expr-Subelements).
+When matching an expression, a logical variable will represent anything that can be found within an expression, not just names. To see all possible subelements of an expression, visit [this page](https://github.com/srcML/srcML-srcQL/wiki/expr-Subelements). The following elements are an exception to this rule, and will never be used to match: operator, comment, modifier, specifier.
 
 ***
 
